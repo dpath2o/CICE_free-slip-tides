@@ -1,0 +1,22 @@
+ (init_tides_metadata)   tide_data_type             = harmonic
+ (init_tides_metadata)   tide_data_format           = CICE_TMD3
+ (init_tides_metadata)   tide_use_currents          =  T
+ (init_tides_metadata)   tide_use_ssh               =  F
+ (init_tides_metadata)   tide_use_bathymetry_limit  =  T
+ (init_tides_metadata)   tide_curr_fac              =    1.00000000000000     
+ (init_tides_metadata)   tide_speed_cap [m/s]       =    2.00000000000000     
+ (init_tides_metadata)   tide_wct_min [m]           =    20.0000000000000     
+ (init_tides_metadata)   tide_wct_full [m]          =    80.0000000000000     
+ (init_tides_metadata)   tide_h_eff_min [m]         =    50.0000000000000     
+ (init_tides_metadata)   tide_depth_mismatch        =    4.00000000000000     
+ (init_tides_metadata)   tide_ramp_days [days]      =    20.0000000000000     
+ (init_tides_metadata)   tide_nconst               =           10
+ (init_tides_metadata)   constituent_order         = 
+ (init_tides_fields) raw wct min/max =   0.000000000000000E+000
+ (init_tides_fields) raw cats_mask min/max =   0.000000000000000E+000
+ (init_tides_fields) tide depth limiter settings:
+ (init_tides_fields)   tide_use_bathymetry_limit =  T
+ (init_tides_fields)   tide_wct_min/full         =    20.0000000000000     
+ (init_tides_fields)   tide_h_eff_min            =    50.0000000000000     
+ (init_tides_fields)   tide_depth_mismatch       =    4.00000000000000     
+ (init_tides_fields)   bathymetry global min/max  =    11.8057498931885     

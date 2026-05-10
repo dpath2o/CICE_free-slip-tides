@@ -1,0 +1,24 @@
+setting,value
+runtype,continue
+year_init,1993
+month_init,1
+day_init,1
+npt_unit,m
+npt,1
+dt [s],1800.00
+histfreq,h     x     x     x     x
+hist_avg,F  T  T  T  T
+history_file,iceh
+tide_data_type,harmonic
+tide_data_format,CICE_TMD3
+tide_use_currents,T
+tide_use_ssh,F
+tide_use_bathymetry_limit,T
+tide_curr_fac,1.00000000000000
+tide_speed_cap [m/s],2.00000000000000
+tide_wct_min [m],20.0000000000000
+tide_wct_full [m],80.0000000000000
+tide_h_eff_min [m],50.0000000000000
+tide_depth_mismatch,4.00000000000000
+tide_ramp_days [days],20.0000000000000
+tide_nconst,10

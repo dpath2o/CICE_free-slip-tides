@@ -1,0 +1,7 @@
+Job Id:             167995971.gadi-pbs
+Project:            gv90
+Exit Status:        0
+Service Units:      1872.38
+NCPUs Requested:    1232                CPU Time Used: 1494:24:59
+Memory Requested:   700.0GB               Memory Used: 328.74GB
+Walltime Requested: 10:00:00            Walltime Used: 01:12:57

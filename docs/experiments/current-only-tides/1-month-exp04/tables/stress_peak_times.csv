@@ -1,0 +1,5 @@
+metric,min_time,min_value,max_time,max_value
+"local-ratio mean, full ice mask [-]",1994-10-01 11:00:00,0.29321697,1994-10-25 13:00:00,4114.8354
+"local-ratio mean, near-threshold cells [-]",1994-10-03 16:00:00,1.148948,1994-10-28 09:00:00,2643.146
+near-threshold |Δτ_ocn| [N m^-2],1994-10-01 16:00:00,0.017718853,1994-10-24 15:00:00,0.08793734
+"near-threshold |τ_ocn,control| [N m^-2]",1994-10-21 16:00:00,0.00870529,1994-10-16 00:00:00,0.03437706
