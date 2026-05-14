@@ -229,3 +229,34 @@ Wed May  6 16:24:23 AEST 2026 ./cice.submit: free-slip job submitted
 Wed May  6 17:04:27 AEST 2026 /local/spool/pbs/mom_priv/jobs/167760060.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260506-163148
 Wed May  6 17:04:27 AEST 2026 /local/spool/pbs/mom_priv/jobs/167760060.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
 Wed May  6 17:04:27 AEST 2026 /local/spool/pbs/mom_priv/jobs/167760060.gadi-pbs.SC: CICE run completed successfully
+Thu May  7 19:03:15 AEST 2026 ./cice.build:free-slip-tides build completed cice.bldlog.260507-190249
+Thu May  7 19:03:51 AEST 2026 ./cice.submit: free-slip job submitted
+Thu May  7 19:53:31 AEST 2026 ./cice.submit: free-slip job submitted
+Fri May  8 03:32:33 AEST 2026 /local/spool/pbs/mom_priv/jobs/167854350.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260507-195940
+Fri May  8 03:32:34 AEST 2026 /local/spool/pbs/mom_priv/jobs/167854350.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Fri May  8 03:32:34 AEST 2026 /local/spool/pbs/mom_priv/jobs/167854350.gadi-pbs.SC: CICE run completed successfully
+Fri May  8 12:21:58 AEST 2026 ./cice.submit: free-slip job submitted
+Fri May  8 12:52:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167886179.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260508-122744
+Fri May  8 12:52:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167886179.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Fri May  8 12:52:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167886179.gadi-pbs.SC: CICE run completed successfully
+Sat May  9 05:47:31 AEST 2026 ./cice.build:free-slip-tides build completed cice.bldlog.260509-054656
+Sat May  9 05:58:02 AEST 2026 ./cice.submit: free-slip job submitted
+Sat May  9 06:23:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167945143.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260509-055938
+Sat May  9 06:23:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167945143.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Sat May  9 06:23:20 AEST 2026 /local/spool/pbs/mom_priv/jobs/167945143.gadi-pbs.SC: CICE run completed successfully
+Sat May  9 07:58:16 AEST 2026 ./cice.submit: free-slip job submitted
+Sat May  9 08:02:40 AEST 2026 ./cice.submit: free-slip job submitted
+Sat May  9 09:15:52 AEST 2026 /local/spool/pbs/mom_priv/jobs/167949215.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260509-080423
+Sat May  9 09:15:52 AEST 2026 /local/spool/pbs/mom_priv/jobs/167949215.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Sat May  9 09:15:52 AEST 2026 /local/spool/pbs/mom_priv/jobs/167949215.gadi-pbs.SC: CICE run completed successfully
+Sun May 10 11:18:58 AEST 2026 ./cice.build:free-slip-tides build completed cice.bldlog.260510-111830
+Sun May 10 11:19:23 AEST 2026 ./cice.submit: free-slip job submitted
+Sun May 10 11:27:55 AEST 2026 ./cice.submit: free-slip job submitted
+Sun May 10 12:44:38 AEST 2026 /local/spool/pbs/mom_priv/jobs/167995971.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260510-113145
+Sun May 10 12:44:38 AEST 2026 /local/spool/pbs/mom_priv/jobs/167995971.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Sun May 10 12:44:38 AEST 2026 /local/spool/pbs/mom_priv/jobs/167995971.gadi-pbs.SC: CICE run completed successfully
+Wed May 13 10:48:32 AEST 2026 ./cice.submit: free-slip job submitted
+Wed May 13 10:49:51 AEST 2026 ./cice.submit: free-slip job submitted
+Wed May 13 17:08:24 AEST 2026 /local/spool/pbs/mom_priv/jobs/168236989.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/cice.runlog.260513-105101
+Wed May 13 17:08:25 AEST 2026 /local/spool/pbs/mom_priv/jobs/168236989.gadi-pbs.SC: CICE output file is /home/581/da1339/AFIM/src/CICE_free-slip-tides/free-slip-tides/logs/ice_diag.d
+Wed May 13 17:08:25 AEST 2026 /local/spool/pbs/mom_priv/jobs/168236989.gadi-pbs.SC: CICE run completed successfully

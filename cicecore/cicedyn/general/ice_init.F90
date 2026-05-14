@@ -99,6 +99,8 @@
            atm_data_format, ocn_data_format,  atm_data_version,                                    &
            bgc_data_type,   ocn_data_type,    ocn_data_dir,     wave_spec_file,                    &
            tide_data_type,  tide_data_format, tide_data_file,   tide_use_currents, tide_use_ssh,   &
+           tide_use_bathymetry_limit, tide_curr_fac, tide_speed_cap, tide_wct_min, tide_wct_full,    &
+           tide_h_eff_min, tide_depth_mismatch, tide_ramp_days,                                      &
            oceanmixed_file, restore_ocn,      trestore,         hmix_0,                            &
            ice_data_type,   ice_data_conc,    ice_data_dist,                                       &
            snw_filename,    snw_tau_fname,    snw_kappa_fname,  snw_drdt0_fname,   snw_rhos_fname, &
@@ -247,7 +249,6 @@
         floediam,       hfrazilmin,      Tliquidus_max,   hi_min,       &
         tscale_pnd_drain
 
-
       namelist /dynamics_nml/ &
            boundary_condition, lateral_drag, form_func, Cs, Cq, C_L,       &
            blend_exp, eps_blend, u0, u_cap,                                &
@@ -296,8 +297,11 @@
            saltflux_option,ice_ref_salinity,cpl_frazil,    congel_freeze,  &
            oceanmixed_ice, restore_ice,     restore_ocn,   trestore,       &
            precip_units,   default_season,  wave_spec_type,nfreq,          &
+           ! TIDES
            tide_data_type, tide_data_format, tide_data_file,               &
-           tide_use_currents, tide_use_ssh,                                &
+           tide_use_currents, tide_use_ssh, tide_use_bathymetry_limit,     &
+           tide_curr_fac, tide_speed_cap, tide_wct_min, tide_wct_full,     &
+           tide_h_eff_min, tide_depth_mismatch, tide_ramp_days,            &
            atm_data_type,  ocn_data_type,   bgc_data_type, fe_data_type,   &
            ice_data_type,  ice_data_conc,   ice_data_dist,                 &
            fyear_init,     ycycle,          wave_spec_file,restart_coszen, &
@@ -592,11 +596,20 @@
       nfreq           = 25        ! number of wave frequencies
       wave_spec_file  = ' '       ! wave forcing file name
       ocn_data_format = 'bin'     ! file format ('bin'=binary or 'nc'=netcdf)
+      ! TIDES
       tide_data_type    = 'none'
       tide_data_format  = 'none'
       tide_data_file    = 'unknown_tide_file'
       tide_use_currents = .false.
       tide_use_ssh      = .false.
+      tide_use_bathymetry_limit = .true.
+      tide_curr_fac       = 1.0_dbl_kind
+      tide_speed_cap      = 2.0_dbl_kind
+      tide_wct_min        = 20.0_dbl_kind
+      tide_wct_full       = 80.0_dbl_kind
+      tide_h_eff_min      = 50.0_dbl_kind
+      tide_depth_mismatch = 4.0_dbl_kind
+      tide_ramp_days      = 20.0_dbl_kind
       bgc_data_type   = 'default'
       fe_data_type    = 'default'
       ice_data_type   = 'default' ! used by some tests to initialize ice state (overall type and mask)
@@ -1080,6 +1093,14 @@
       call broadcast_scalar(tide_data_file,       master_task)
       call broadcast_scalar(tide_use_currents,    master_task)
       call broadcast_scalar(tide_use_ssh,         master_task)
+      call broadcast_scalar(tide_use_bathymetry_limit, master_task)
+      call broadcast_scalar(tide_curr_fac,        master_task)
+      call broadcast_scalar(tide_speed_cap,       master_task)
+      call broadcast_scalar(tide_wct_min,         master_task)
+      call broadcast_scalar(tide_wct_full,        master_task)
+      call broadcast_scalar(tide_h_eff_min,       master_task)
+      call broadcast_scalar(tide_depth_mismatch,  master_task)
+      call broadcast_scalar(tide_ramp_days,       master_task)
       call broadcast_scalar(kdyn,                 master_task)
       call broadcast_scalar(ndtd,                 master_task)
       call broadcast_scalar(ndte,                 master_task)
