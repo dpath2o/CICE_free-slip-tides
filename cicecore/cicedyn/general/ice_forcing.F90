@@ -83,6 +83,35 @@ module ice_forcing
        tide_mask, &
        tide_depth_fac, & ! 0..1 reliability taper from CATS wct and CICE bathymetry
        tide_h_eff       ! effective depth for transport-to-current conversion [m]
+  ! Tidal-current diagnostics.
+  !
+  ! These fields are diagnostic only.  They separate the harmonic tide
+  ! pathway from the background ocean forcing and allow offline analysis of
+  ! sub-daily current variability without writing every dynamics substep.
+  !
+  ! raw  : current reconstructed from harmonics before final cap/limiter use
+  ! eff  : final perturbation actually added to uocn/vocn
+  ! day* : within-model-day accumulators reset when myear/mmonth/mday changes
+  real (kind=dbl_kind), dimension(:,:,:), allocatable, public :: &
+       tide_u_raw,          &
+       tide_v_raw,          &
+       tide_speed_raw,      &
+       tide_u_eff,          &
+       tide_v_eff,          &
+       tide_speed_eff,      &
+       tide_speed_daymax,   &
+       tide_speed_dayrms,   &
+       tide_speed_daysum,   &
+       tide_speed2_daysum,  &
+       tide_n_subday,       &
+       tide_n_curr_over_fi, &
+       tide_n_capped
+  real (kind=dbl_kind), public :: &
+       tide_curr_diag_thresh = 5.0e-4_dbl_kind   ! m/s; diagnostic only
+  integer (kind=int_kind), public :: &
+       tide_diag_myear  = -9999, &
+       tide_diag_mmonth = -9999, &
+       tide_diag_mday   = -9999
   ! input data file names
   character (char_len_long) :: F_uwind, &
                                F_vwind, &
@@ -845,32 +874,61 @@ contains
     endif
     if (tide_fields_loaded) return
     if (.not. allocated(tide_hRe)) then
-       allocate( tide_hRe      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_hIm      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_URe      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_UIm      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_VRe      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_VIm      (nx_block,ny_block,max_blocks,tide_nconst), &
-                 tide_wct      (nx_block,ny_block,max_blocks)            , &
-                 tide_mask     (nx_block,ny_block,max_blocks)            , &
-                 tide_depth_fac(nx_block,ny_block,max_blocks)            , &
-                 tide_h_eff    (nx_block,ny_block,max_blocks)            , &
+       allocate(tide_hRe      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_hIm      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_URe      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_UIm      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_VRe      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_VIm      (nx_block,ny_block,max_blocks,tide_nconst), &
+                tide_wct      (nx_block,ny_block,max_blocks) , &
+                tide_mask     (nx_block,ny_block,max_blocks) , &
+                tide_depth_fac(nx_block,ny_block,max_blocks) , &
+                tide_h_eff    (nx_block,ny_block,max_blocks) , &
+                tide_u_raw         (nx_block,ny_block,max_blocks) , &
+                tide_v_raw         (nx_block,ny_block,max_blocks) , &
+                tide_speed_raw     (nx_block,ny_block,max_blocks) , &
+                tide_u_eff         (nx_block,ny_block,max_blocks) , &
+                tide_v_eff         (nx_block,ny_block,max_blocks) , &
+                tide_speed_eff     (nx_block,ny_block,max_blocks) , &
+                tide_speed_daymax  (nx_block,ny_block,max_blocks) , &
+                tide_speed_dayrms  (nx_block,ny_block,max_blocks) , &
+                tide_speed_daysum  (nx_block,ny_block,max_blocks) , &
+                tide_speed2_daysum (nx_block,ny_block,max_blocks) , &
+                tide_n_subday      (nx_block,ny_block,max_blocks) , &
+                tide_n_curr_over_fi(nx_block,ny_block,max_blocks) , &
+                tide_n_capped      (nx_block,ny_block,max_blocks) , &
                  stat = ierr )
        if (ierr /= 0) then
           call abort_ice(error_message=subname//' ERROR allocating tide fields', &
                file=__FILE__, line=__LINE__)
        endif
     endif
-    tide_hRe       = c0
-    tide_hIm       = c0
-    tide_URe       = c0
-    tide_UIm       = c0
-    tide_VRe       = c0
-    tide_VIm       = c0
-    tide_wct       = c0
-    tide_mask      = c0
-    tide_depth_fac = c0
-    tide_h_eff     = c0
+    tide_hRe            = c0
+    tide_hIm            = c0
+    tide_URe            = c0
+    tide_UIm            = c0
+    tide_VRe            = c0
+    tide_VIm            = c0
+    tide_wct            = c0
+    tide_mask           = c0
+    tide_depth_fac      = c0
+    tide_h_eff          = c0
+    tide_u_raw          = c0
+    tide_v_raw          = c0
+    tide_speed_raw      = c0
+    tide_u_eff          = c0
+    tide_v_eff          = c0
+    tide_speed_eff      = c0
+    tide_speed_daymax   = c0
+    tide_speed_dayrms   = c0
+    tide_speed_daysum   = c0
+    tide_speed2_daysum  = c0
+    tide_n_subday       = c0
+    tide_n_curr_over_fi = c0
+    tide_n_capped       = c0
+    tide_diag_myear     = -9999
+    tide_diag_mmonth    = -9999
+    tide_diag_mday      = -9999
   end subroutine alloc_tides_fields
   !=======================================================================
   !=======================================================================
@@ -1260,6 +1318,73 @@ contains
   end subroutine read_harmonic_3d
   end subroutine init_tides_fields
   !=======================================================================
+  subroutine reset_tide_current_diagnostics_if_needed
+
+    character(len=*), parameter :: subname = '(reset_tide_current_diagnostics_if_needed)'
+
+    if (.not. allocated(tide_speed_eff)) return
+
+    if (tide_diag_myear  /= myear  .or. &
+        tide_diag_mmonth /= mmonth .or. &
+        tide_diag_mday   /= mday) then
+
+       tide_speed_daymax   = c0
+       tide_speed_dayrms   = c0
+       tide_speed_daysum   = c0
+       tide_speed2_daysum  = c0
+       tide_n_subday       = c0
+       tide_n_curr_over_fi = c0
+       tide_n_capped       = c0
+
+       tide_diag_myear  = myear
+       tide_diag_mmonth = mmonth
+       tide_diag_mday   = mday
+
+       if (debug_forcing .and. my_task == master_task) then
+          write(nu_diag,*) subname//' reset diagnostics for date = ', &
+               tide_diag_myear, tide_diag_mmonth, tide_diag_mday
+       endif
+    endif
+
+  end subroutine reset_tide_current_diagnostics_if_needed
+
+  !=======================================================================
+  subroutine update_tide_current_diagnostics(i, j, iblk, u_raw, v_raw, u_eff, v_eff)
+
+    integer (kind=int_kind), intent(in) :: i, j, iblk
+    real    (kind=dbl_kind), intent(in) :: u_raw, v_raw
+    real    (kind=dbl_kind), intent(in) :: u_eff, v_eff
+
+    real (kind=dbl_kind) :: speed_raw
+    real (kind=dbl_kind) :: speed_eff
+
+    if (.not. allocated(tide_speed_eff)) return
+
+    speed_raw = sqrt(u_raw*u_raw + v_raw*v_raw)
+    speed_eff = sqrt(u_eff*u_eff + v_eff*v_eff)
+
+    tide_u_raw    (i,j,iblk) = u_raw
+    tide_v_raw    (i,j,iblk) = v_raw
+    tide_speed_raw(i,j,iblk) = speed_raw
+
+    tide_u_eff    (i,j,iblk) = u_eff
+    tide_v_eff    (i,j,iblk) = v_eff
+    tide_speed_eff(i,j,iblk) = speed_eff
+
+    tide_speed_daymax (i,j,iblk) = max(tide_speed_daymax(i,j,iblk), speed_eff)
+    tide_speed_daysum (i,j,iblk) = tide_speed_daysum(i,j,iblk)  + speed_eff
+    tide_speed2_daysum(i,j,iblk) = tide_speed2_daysum(i,j,iblk) + speed_eff*speed_eff
+    tide_n_subday     (i,j,iblk) = tide_n_subday(i,j,iblk)      + c1
+
+    tide_speed_dayrms(i,j,iblk) = sqrt( &
+         tide_speed2_daysum(i,j,iblk) / max(tide_n_subday(i,j,iblk), c1) )
+
+    if (speed_eff > tide_curr_diag_thresh) then
+       tide_n_curr_over_fi(i,j,iblk) = tide_n_curr_over_fi(i,j,iblk) + c1
+    endif
+
+  end subroutine update_tide_current_diagnostics
+  !=======================================================================
   ! Compute instantaneous tidal SSH, transports, and current perturbations.
   !
   ! This routine is called during forcing updates. It reconstructs the
@@ -1321,6 +1446,24 @@ contains
        call abort_ice(error_message=subname//' ERROR tide fields not loaded', &
             file=__FILE__, line=__LINE__)
     endif
+    if (allocated(tide_speed_eff)) then
+       if (tide_diag_myear  /= myear  .or. &
+            tide_diag_mmonth /= mmonth .or. &
+            tide_diag_mday   /= mday) then
+
+          tide_speed_daymax   = c0
+          tide_speed_dayrms   = c0
+          tide_speed_daysum   = c0
+          tide_speed2_daysum  = c0
+          tide_n_subday       = c0
+          tide_n_curr_over_fi = c0
+          tide_n_capped       = c0
+
+          tide_diag_myear  = myear
+          tide_diag_mmonth = mmonth
+          tide_diag_mday   = mday
+       endif
+    endif
     ! Absolute harmonic phase clock.
     ! CATS/TMD phase metadata are referenced to 1992-01-01 00:00:00.
     ! This clock is used only to evaluate cos(omega*t + phase) and must
@@ -1332,6 +1475,7 @@ contains
     Vtide_tr       = c0
     utide_cur      = c0
     vtide_cur      = c0
+    call reset_tide_current_diagnostics_if_needed
     ! Reconstruct instantaneous harmonic tide by summing all constituents.
     ! For each complex coefficient X = XRe + i XIm, the real-valued tide is:
     !   X(t) = XRe*cos(arg) - XIm*sin(arg)
@@ -1377,6 +1521,10 @@ contains
        utide_cur = c0
        vtide_cur = c0
     end where
+    ! Save converted current before branch-start ramp and emergency cap.
+    tide_u_raw     = utide_cur
+    tide_v_raw     = vtide_cur
+    tide_speed_raw = sqrt(utide_cur*utide_cur + vtide_cur*vtide_cur)
     ! Smooth amplitude ramp from the start of this branch run.
     ! Do not use tsec_ref directly for the ramp, because tsec_ref is measured
     ! from the 1992 tide reference epoch. If used directly, any 1993/1994
@@ -1404,6 +1552,12 @@ contains
     Vtide_tr  = ramp * Vtide_tr
     utide_cur = ramp * utide_cur
     vtide_cur = ramp * vtide_cur
+    ! Save pre-cap tidal current diagnostics.
+    if (allocated(tide_speed_eff)) then
+       tide_u_raw     = utide_cur
+       tide_v_raw     = vtide_cur
+       tide_speed_raw = sqrt(tide_u_raw*tide_u_raw + tide_v_raw*tide_v_raw)
+    endif
     ! Emergency cap on tidal current vector speed.
     ! This is not intended to be the primary physical limiter. The main
     ! physical/numerical control is the bathymetry/wct taper above.
@@ -1426,10 +1580,27 @@ contains
                    Utide_tr(i,j,iblk)  = Utide_tr(i,j,iblk)  * sf
                    Vtide_tr(i,j,iblk)  = Vtide_tr(i,j,iblk)  * sf
                    n_capped            = n_capped + 1
+                   if (allocated(tide_n_capped)) then
+                      tide_n_capped(i,j,iblk) = tide_n_capped(i,j,iblk) + c1
+                   endif
                 endif
              enddo
           enddo
        enddo
+    endif
+    ! Save final applied tidal current diagnostics.
+    if (allocated(tide_speed_eff)) then
+       tide_u_eff     = utide_cur
+       tide_v_eff     = vtide_cur
+       tide_speed_eff = sqrt(tide_u_eff*tide_u_eff + tide_v_eff*tide_v_eff)
+       tide_speed_daymax  = max(tide_speed_daymax, tide_speed_eff)
+       tide_speed_daysum  = tide_speed_daysum  + tide_speed_eff
+       tide_speed2_daysum = tide_speed2_daysum + tide_speed_eff*tide_speed_eff
+       tide_n_subday      = tide_n_subday      + c1
+       tide_speed_dayrms = sqrt(tide_speed2_daysum / max(tide_n_subday, c1))
+       where (tide_speed_eff > tide_curr_diag_thresh)
+          tide_n_curr_over_fi = tide_n_curr_over_fi + c1
+       end where
     endif
     if (debug_forcing .and. my_task == master_task) then
        write(nu_diag,*) subname//' date/time         = ', myear, mmonth, mday, msec

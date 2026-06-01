@@ -1,0 +1,49 @@
+#!/bin/bash
+#PBS -P jk72
+#PBS -q normalbw
+#PBS -l ncpus=28
+#PBS -l mem=180GB
+#PBS -l jobfs=50GB
+#PBS -l walltime=06:00:00
+#PBS -l storage=gdata/gv90+gdata/xp65
+#PBS -N hourly_daily_FI_1993SON
+#PBS -j oe
+
+set -euo pipefail
+
+echo "Job started: $(date)"
+echo "Running on: $(hostname)"
+echo "PBS_JOBID: ${PBS_JOBID:-unknown}"
+echo "PBS_O_WORKDIR: ${PBS_O_WORKDIR:-unknown}"
+
+module purge
+module use /g/data/xp65/public/modules
+module load conda/analysis3-26.01
+
+export PYTHONNOUSERSITE=1
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+
+cd "${PBS_O_WORKDIR}"
+
+SCRIPT="/home/581/da1339/AFIM/src/CICE_free-slip-tides/scripts/hrly_v_dly_LFI.py"
+SCRIPT_DIR="$(dirname "${SCRIPT}")"
+HIST_DIR="/g/data/gv90/da1339/cice-dirs/runs/free-slip-tides/history"
+OUT_DIR="/g/data/gv90/da1339/cice-dirs/runs/free-slip-tides/diags/hrly_v_dly_LFI"
+mkdir -p "${OUT_DIR}"
+
+python "${SCRIPT}" \
+  --hist-dir "${HIST_DIR}" \
+  --start-date 1993-09-01 \
+  --end-date 1993-11-30 \
+  --static-zarr "${HOME}/AFIM_archive/LD-tides/zarr/iceh_static.zarr" \
+  --hemisphere SH \
+  --out-csv "${OUT_DIR}/hourly_vs_daily_fast_ice_diagnostics_1993-09_to_1993-11.csv" \
+  --log-file "${SCRIPT_DIR}/hourly_vs_daily_fast_ice_diagnostics_1993SON.log" \
+  --thr 5.0e-4 \
+  --near-mult 4.0 \
+  --min-hourly-files 20
+
+echo "Job finished: $(date)"

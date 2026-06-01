@@ -11,5 +11,7 @@ The purpose is to make the diagnostic pathway reviewable by supervisors before m
 | [`10-days-exp02`](10-days-exp02/) | 10 days | Initial bathymetry-aware current-only stability/pathway test |
 | [`1-month-exp03`](1-month-exp03/) | 1 month | First October extension of current-only tide pathway |
 | [`1-month-exp04`](1-month-exp04/) | 1 month | Stronger current-only October experiment with bathymetry limiter and 20-day ramp |
+| [`1-year-exp05`](1-year-exp05/) | 12 months | full year (1993) experiment with same settings as exp04 except no hourly output just daily|
+| [`3-month-exp06`](3-month-exp06/) | 3 months | three-year (1993) experiment with same settings as above except hourly-avg. and daily-avg. results|
 
 Large CICE history files, restart files, and Zarr stores are intentionally excluded from this repository-ready package.

@@ -41,10 +41,24 @@
       use icepack_intfc, only: icepack_snow_temperature, icepack_ice_temperature
       use icepack_intfc, only: icepack_query_parameters, &
           icepack_query_tracer_flags, icepack_query_tracer_indices
+      ! tides
+      use ice_domain_size, only: max_nstrm
 
       implicit none
       private
       public :: init_hist, accum_hist
+
+      ! tides
+      ! Hard-wired daily tidal-current diagnostic history indices
+      integer (kind=int_kind), dimension(max_nstrm) :: &
+           n_tide_u_eff          = 0, &
+           n_tide_v_eff          = 0, &
+           n_tide_speed_eff      = 0, &
+           n_tide_speed_daymax   = 0, &
+           n_tide_speed_dayrms   = 0, &
+           n_tide_n_subday       = 0, &
+           n_tide_n_curr_over_fi = 0, &
+           n_tide_n_capped       = 0
 
 !=======================================================================
 
@@ -66,7 +80,7 @@
       use ice_broadcast, only: broadcast_scalar, broadcast_array
       use ice_calendar, only: yday, days_per_year, histfreq, &
           histfreq_n, nstreams
-      use ice_domain_size, only: max_blocks, max_nstrm, nilyr, nslyr, nblyr, ncat, nfsd
+      use ice_domain_size, only: max_blocks, nilyr, nslyr, nblyr, ncat, nfsd ! tides: max_nstrm,
       use ice_dyn_shared, only: kdyn
       use ice_flux, only: mlt_onset, frz_onset, albcnt, snwcnt
       use ice_grid, only: grid_ice, grid_outfile, &
@@ -86,6 +100,8 @@
 
       real (kind=dbl_kind), intent(in) :: &
          dt      ! time step
+      ! tides
+      character(len=max_nstrm) :: f_tide_diag
 
       ! local variables
 
@@ -462,6 +478,11 @@
          f_F2N    = f_F2N
       endif
 
+      ! tides
+      f_tide_diag = 'x'
+      f_tide_diag(1:1) = 'h'
+      f_tide_diag(2:2) = 'd'
+
       call broadcast_scalar (f_tlon, master_task)
       call broadcast_scalar (f_tlat, master_task)
       call broadcast_scalar (f_ulon, master_task)
@@ -750,6 +771,47 @@
 !            "ice volume per unit grid cell area", c1, c0,            &
 !            ns1, f_example)
 !!!!! end example
+
+         ! tides
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_u_eff,"tide_u_eff","m/s",tstr2D, tcstr, &
+            "applied tidal u-current perturbation", &
+            "after depth limiter, ramp and cap", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_v_eff,"tide_v_eff","m/s",tstr2D, tcstr, &
+            "applied tidal v-current perturbation", &
+            "after depth limiter, ramp and cap", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_speed_eff,"tide_spd","m/s",tstr2D, tcstr, &
+            "applied tidal-current speed", &
+            "after depth limiter, ramp and cap", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_speed_daymax,"tide_spd_max","m/s",tstr2D, tcstr, &
+            "daily maximum tidal-current speed", &
+            "sub-daily max of applied tidal-current perturbation", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_speed_dayrms,"tide_spd_rms","m/s",tstr2D, tcstr, &
+            "daily RMS tidal-current speed", &
+            "sub-daily RMS of applied tidal-current perturbation", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_n_subday,"tide_n_sub","1",tstr2D, tcstr, &
+            "number of tide diagnostic samples", &
+            "sub-daily sample count accumulated during current day", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_n_curr_over_fi,"tide_n_over","1",tstr2D, tcstr, &
+            "number of samples exceeding FI speed threshold", &
+            "count where applied tide speed exceeds tide_curr_diag_thresh", c1, c0, ns1, f_tide_diag)
+
+      if (f_tide_diag(1:1) /= 'x') &
+         call define_hist_field(n_tide_n_capped,"tide_n_cap","1",tstr2D, tcstr, &
+            "number of samples limited by tide speed cap", &
+            "count where tide_speed_cap modified applied current", c1, c0, ns1, f_tide_diag)
 
          call define_hist_field(n_hi,"hi","m",tstr2D, tcstr,        &
             "grid cell mean ice thickness",                       &
@@ -2234,6 +2296,11 @@
       use ice_history_fsd, only: accum_hist_fsd
       use ice_state ! almost everything
       use ice_timers, only: ice_timer_start, ice_timer_stop, timer_readwrite
+      ! tides
+      use ice_forcing, only: &
+           tide_u_eff, tide_v_eff, tide_speed_eff, &
+           tide_speed_daymax, tide_speed_dayrms, &
+           tide_n_subday, tide_n_curr_over_fi, tide_n_capped
 
       real (kind=dbl_kind), intent(in) :: &
          dt      ! time step
@@ -2381,6 +2448,13 @@
          if (allocated(a2D)) then
 
          workb(:,:) = aice_init(:,:,iblk)
+
+         ! tides
+         if (allocated(tide_speed_eff)) then
+            call accum_hist_field(n_tide_u_eff,     iblk, tide_u_eff(:,:,iblk),     a2D)
+            call accum_hist_field(n_tide_v_eff,     iblk, tide_v_eff(:,:,iblk),     a2D)
+            call accum_hist_field(n_tide_speed_eff, iblk, tide_speed_eff(:,:,iblk), a2D)
+         endif
 
 !        if (f_example(1:1) /= 'x') &
 !            call accum_hist_field(n_example,iblk, vice(:,:,iblk), a2D)
@@ -4105,6 +4179,12 @@
                  if (n_yieldstress11 (ns) /= 0) a2D(i,j,n_yieldstress11(ns),iblk) = spval_dbl
                  if (n_yieldstress12 (ns) /= 0) a2D(i,j,n_yieldstress12(ns),iblk) = spval_dbl
                  if (n_yieldstress22 (ns) /= 0) a2D(i,j,n_yieldstress22(ns),iblk) = spval_dbl
+                 ! tides
+                 if (n_tide_speed_daymax  (ns) /= 0) a2D(i,j,n_tide_speed_daymax(ns),  iblk) = spval_dbl
+                 if (n_tide_speed_dayrms  (ns) /= 0) a2D(i,j,n_tide_speed_dayrms(ns),  iblk) = spval_dbl
+                 if (n_tide_n_subday      (ns) /= 0) a2D(i,j,n_tide_n_subday(ns),      iblk) = spval_dbl
+                 if (n_tide_n_curr_over_fi(ns) /= 0) a2D(i,j,n_tide_n_curr_over_fi(ns),iblk) = spval_dbl
+                 if (n_tide_n_capped      (ns) /= 0) a2D(i,j,n_tide_n_capped(ns),      iblk) = spval_dbl
               else
                  if (n_divu     (ns) /= 0) a2D(i,j,n_divu(ns),iblk)      = &
                        divu (i,j,iblk)*avail_hist_fields(n_divu(ns))%cona
@@ -4141,7 +4221,6 @@
                                           + stressp_3(i,j,iblk) &
                                           + stressp_4(i,j,iblk))
                  endif
-
                  if (n_iage     (ns) /= 0) a2D(i,j,n_iage(ns),iblk)  = &
                        trcr(i,j,nt_iage,iblk)*avail_hist_fields(n_iage(ns))%cona
                  if (n_FY       (ns) /= 0) a2D(i,j,n_FY(ns),iblk)  = &
@@ -4169,6 +4248,35 @@
                        yieldstress12 (i,j,iblk)*avail_hist_fields(n_yieldstress12(ns))%cona
                  if (n_yieldstress22     (ns) /= 0) a2D(i,j,n_yieldstress22(ns),iblk)      = &
                        yieldstress22 (i,j,iblk)*avail_hist_fields(n_yieldstress22(ns))%cona
+                 ! tides
+                 if (n_tide_speed_daymax  (ns) /= 0) a2D(i,j,n_tide_speed_daymax(ns),  iblk) = spval_dbl
+                 if (n_tide_speed_dayrms  (ns) /= 0) a2D(i,j,n_tide_speed_dayrms(ns),  iblk) = spval_dbl
+                 if (n_tide_n_subday      (ns) /= 0) a2D(i,j,n_tide_n_subday(ns),      iblk) = spval_dbl
+                 if (n_tide_n_curr_over_fi(ns) /= 0) a2D(i,j,n_tide_n_curr_over_fi(ns),iblk) = spval_dbl
+                 if (n_tide_n_capped      (ns) /= 0) a2D(i,j,n_tide_n_capped(ns),      iblk) = spval_dbl
+                 if (allocated(tide_speed_eff)) then
+                    if (n_tide_speed_daymax(ns) /= 0) &
+                       a2D(i,j,n_tide_speed_daymax(ns),iblk) = tide_speed_daymax(i,j,iblk)
+                    if (n_tide_speed_dayrms(ns) /= 0) &
+                       a2D(i,j,n_tide_speed_dayrms(ns),iblk) = tide_speed_dayrms(i,j,iblk)
+                    if (n_tide_n_subday(ns) /= 0) &
+                       a2D(i,j,n_tide_n_subday(ns),iblk) = tide_n_subday(i,j,iblk)
+                    if (n_tide_n_curr_over_fi(ns) /= 0) &
+                       a2D(i,j,n_tide_n_curr_over_fi(ns),iblk) = tide_n_curr_over_fi(i,j,iblk)
+                    if (n_tide_n_capped(ns) /= 0) &
+                       a2D(i,j,n_tide_n_capped(ns),iblk) = tide_n_capped(i,j,iblk)
+                 else
+                    if (n_tide_speed_daymax(ns) /= 0) &
+                       a2D(i,j,n_tide_speed_daymax(ns),iblk) = spval_dbl
+                    if (n_tide_speed_dayrms(ns) /= 0) &
+                       a2D(i,j,n_tide_speed_dayrms(ns),iblk) = spval_dbl
+                    if (n_tide_n_subday(ns) /= 0) &
+                       a2D(i,j,n_tide_n_subday(ns),iblk) = spval_dbl
+                    if (n_tide_n_curr_over_fi(ns) /= 0) &
+                       a2D(i,j,n_tide_n_curr_over_fi(ns),iblk) = spval_dbl
+                    if (n_tide_n_capped(ns) /= 0) &
+                       a2D(i,j,n_tide_n_capped(ns),iblk) = spval_dbl
+                 endif
               endif
            enddo                ! i
            enddo                ! j
